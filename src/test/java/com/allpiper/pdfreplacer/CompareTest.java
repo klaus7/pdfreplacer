@@ -20,6 +20,8 @@ public class CompareTest {
 
     static boolean writeOutImageOnFail = true;
 
+    static final String EMBEDDED_FONT = "classpath:/Noto_Sans/NotoSans-Bold.ttf";
+
     @Test
     public void checkCorrectEmptyReplacement() throws Exception {
         PDFTextLocations locations = new PDFTextLocations();
@@ -49,7 +51,7 @@ public class CompareTest {
     @Test
     public void checkCorrectEmptyReplacement_Append2() throws Exception {
         PDFTextLocations locations = new PDFTextLocations();
-        locations.add(new PDFTextSearchLocation("###FIELD1###", "."));
+        locations.add(dotInEmbeddedFont("###FIELD1###"));
 
         try (PDDocument document = Loader.loadPDF(new RandomAccessReadBuffer(getClass().getResourceAsStream("/test.pdf")))) {
 
@@ -68,7 +70,7 @@ public class CompareTest {
                 BufferedImage empty = new PDFRenderer(Loader.loadPDF(new RandomAccessReadBuffer(getClass().getResourceAsStream("/test_empty.pdf")))).renderImageWithDPI(0, 300);
                 BufferedImage processed = new PDFRenderer(Loader.loadPDF(outputBytes)).renderImageWithDPI(0, 300);
 
-                assertPixelDifference(empty, processed, 56L);
+                assertPixelDifference(empty, processed, 74L);
             }
             document.close();
         }
@@ -77,7 +79,7 @@ public class CompareTest {
     @Test
     public void checkCorrectEmptyReplacementAppendTwoPages() throws Exception {
         PDFTextLocations locations = new PDFTextLocations();
-        locations.add(new PDFTextSearchLocation("###FIELD1###", "."));
+        locations.add(dotInEmbeddedFont("###FIELD1###"));
 
         PDFTextReplacer locator;
 
@@ -113,7 +115,7 @@ public class CompareTest {
                 int page = 1;
                 BufferedImage empty = new PDFRenderer(emptyDoc).renderImageWithDPI(page, 300);
                 BufferedImage processed = new PDFRenderer(processedDoc).renderImageWithDPI(page, 300);
-                assertPixelDifference(empty, processed, 56L);
+                assertPixelDifference(empty, processed, 74L);
             }
         }
 
@@ -192,6 +194,13 @@ public class CompareTest {
 
             assertNoPixelDifference(empty, processed);
         }
+    }
+
+    /** Uses an embedded font so the rendered result does not depend on the fonts installed on the machine. */
+    private static PDFTextSearchLocation dotInEmbeddedFont(String searchText) {
+        PDFTextSearchLocation location = new PDFTextSearchLocation(searchText, ".");
+        location.setFont(EMBEDDED_FONT);
+        return location;
     }
 
     private void assertNoPixelDifference(BufferedImage empty, BufferedImage processed) {
