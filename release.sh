@@ -5,6 +5,8 @@ cd "${DIR}"
 
 set -e # Stop on first non-null return value
 
+# Maven settings file; it must contain a <server> with id "central" holding a
+# Central Portal user token (https://central.sonatype.com/account).
 settings="$1"
 
 if [[ -z "$settings" ]]; then
