@@ -240,9 +240,9 @@ public class PDFTextReplacer extends PDFTextStripper {
     }
 
     @Override
-    protected void showGlyph(Matrix textRenderingMatrix, PDFont font, int code, String unicode, Vector displacement) throws IOException {
-        super.showGlyph(textRenderingMatrix, font, code, unicode, displacement);
-        unicodeEntries.add(new UnicodeEntry(unicode, textRenderingMatrix));
+    protected void showGlyph(Matrix textRenderingMatrix, PDFont font, int code, Vector displacement) throws IOException {
+        super.showGlyph(textRenderingMatrix, font, code, displacement);
+        unicodeEntries.add(new UnicodeEntry(font.toUnicode(code), textRenderingMatrix));
     }
 
     public void setRemoveFoundTextElements(boolean removeFoundTextElements) {

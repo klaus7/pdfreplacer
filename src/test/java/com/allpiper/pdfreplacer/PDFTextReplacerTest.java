@@ -1,8 +1,6 @@
 package com.allpiper.pdfreplacer;
 
-import org.apache.pdfbox.cos.COSDocument;
-import org.apache.pdfbox.io.RandomAccessFile;
-import org.apache.pdfbox.pdfparser.PDFParser;
+import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.PDFRenderer;
 
@@ -39,11 +37,7 @@ class PDFTextReplacerTest {
 
         String doc = "src/test/resources/" + "test_manual";
         File file = new File(doc + ".pdf");
-        PDFParser parser = new PDFParser(new RandomAccessFile(file, "r"));
-        parser.parse();
-
-        try (COSDocument cosDoc = parser.getDocument()) {
-            PDDocument document = new PDDocument(cosDoc);
+        try (PDDocument document = Loader.loadPDF(file)) {
 
             PDFTextReplacer locator = new PDFTextReplacer(document, locations);
             locator.setEndPage(endPage);
@@ -80,14 +74,14 @@ class PDFTextReplacerTest {
 
 
     public static void toJPG(String in, String out) throws Exception {
-        PDDocument pd = PDDocument.load(new File(in));
+        PDDocument pd = Loader.loadPDF(new File(in));
         PDFRenderer pr = new PDFRenderer(pd);
         BufferedImage bi = pr.renderImageWithDPI(0, 300);
         ImageIO.write(bi, "JPEG", new File(out));
     }
 
     public static void toPNG(String in, String out) throws Exception {
-        ImageIO.write(new PDFRenderer(PDDocument.load(new File(in))).renderImageWithDPI(0, 300), "PNG", new File(out));
+        ImageIO.write(new PDFRenderer(Loader.loadPDF(new File(in))).renderImageWithDPI(0, 300), "PNG", new File(out));
     }
 
 
