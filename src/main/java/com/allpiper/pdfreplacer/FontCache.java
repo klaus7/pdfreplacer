@@ -4,6 +4,7 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 
 import java.io.File;
 import java.io.IOException;
@@ -17,7 +18,7 @@ public class FontCache {
     public static final String FILE = "file:";
     public static final String INTERNAL = "internal:";
 
-    public static final PDType1Font DEFAULT_FONT = PDType1Font.HELVETICA_BOLD;
+    public static final PDType1Font DEFAULT_FONT = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
 
     private final Map<String, PDFont> cacheMap = new HashMap<>();
 
@@ -50,7 +51,7 @@ public class FontCache {
             cacheMap.put(key, pdFont);
         }
         if (pdFont == null) {
-            return PDType1Font.HELVETICA_BOLD;
+            return DEFAULT_FONT;
         }
         return pdFont;
     }

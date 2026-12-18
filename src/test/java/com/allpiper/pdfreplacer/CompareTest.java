@@ -1,9 +1,8 @@
 package com.allpiper.pdfreplacer;
 
 import com.allpiper.pdfreplacer.util.ImageComparator;
-import org.apache.pdfbox.cos.COSDocument;
-import org.apache.pdfbox.io.RandomAccessBuffer;
-import org.apache.pdfbox.pdfparser.PDFParser;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.io.RandomAccessReadBuffer;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.PDFRenderer;
 import org.junit.jupiter.api.Test;
@@ -21,17 +20,15 @@ public class CompareTest {
 
     static boolean writeOutImageOnFail = true;
 
+    static final String EMBEDDED_FONT = "classpath:/Noto_Sans/NotoSans-Bold.ttf";
+
     @Test
     public void checkCorrectEmptyReplacement() throws Exception {
         PDFTextLocations locations = new PDFTextLocations();
         locations.add(new PDFTextSearchLocation("###FIELD1###"));
         locations.add(new PDFTextSearchLocation("###FIELD2###"));
 
-        PDFParser parser = new PDFParser(new RandomAccessBuffer(getClass().getResourceAsStream("/test.pdf")));
-        parser.parse();
-
-        try (COSDocument cosDoc = parser.getDocument()) {
-            PDDocument document = new PDDocument(cosDoc);
+        try (PDDocument document = Loader.loadPDF(new RandomAccessReadBuffer(getClass().getResourceAsStream("/test.pdf")))) {
 
             PDFTextReplacer locator = new PDFTextReplacer(document, locations);
 
@@ -44,8 +41,8 @@ public class CompareTest {
             document.close();
 
             // compare
-            BufferedImage empty = new PDFRenderer(PDDocument.load(getClass().getResourceAsStream("/test_empty_field3.pdf"))).renderImageWithDPI(0, 300);
-            BufferedImage processed = new PDFRenderer(PDDocument.load(outputBytes)).renderImageWithDPI(0, 300);
+            BufferedImage empty = new PDFRenderer(Loader.loadPDF(new RandomAccessReadBuffer(getClass().getResourceAsStream("/test_empty_field3.pdf")))).renderImageWithDPI(0, 300);
+            BufferedImage processed = new PDFRenderer(Loader.loadPDF(outputBytes)).renderImageWithDPI(0, 300);
 
             assertNoPixelDifference(empty, processed);
         }
@@ -54,20 +51,13 @@ public class CompareTest {
     @Test
     public void checkCorrectEmptyReplacement_Append2() throws Exception {
         PDFTextLocations locations = new PDFTextLocations();
-        locations.add(new PDFTextSearchLocation("###FIELD1###", "."));
+        locations.add(dotInEmbeddedFont("###FIELD1###"));
 
-        PDFParser parser = new PDFParser(new RandomAccessBuffer(getClass().getResourceAsStream("/test.pdf")));
-        parser.parse();
-
-        try (COSDocument cosDoc = parser.getDocument()) {
-            PDDocument document = new PDDocument(cosDoc);
+        try (PDDocument document = Loader.loadPDF(new RandomAccessReadBuffer(getClass().getResourceAsStream("/test.pdf")))) {
 
             PDFTextReplacer locator = new PDFTextReplacer(document, locations);
 
-            PDFParser appendableDocumentParser = new PDFParser(new RandomAccessBuffer(getClass().getResourceAsStream("/test_empty.pdf")));
-            appendableDocumentParser.parse();
-            try (COSDocument appendableDocumentCosDoc = appendableDocumentParser.getDocument()) {
-                PDDocument appendableDocument = new PDDocument(appendableDocumentCosDoc);
+            try (PDDocument appendableDocument = Loader.loadPDF(new RandomAccessReadBuffer(getClass().getResourceAsStream("/test_empty.pdf")))) {
                 locator.searchAndAddToDifferentDocument(appendableDocument);
 
                 appendableDocument.setAllSecurityToBeRemoved(true);
@@ -77,10 +67,10 @@ public class CompareTest {
                 appendableDocument.close();
 
                 // compare
-                BufferedImage empty = new PDFRenderer(PDDocument.load(getClass().getResourceAsStream("/test_empty.pdf"))).renderImageWithDPI(0, 300);
-                BufferedImage processed = new PDFRenderer(PDDocument.load(outputBytes)).renderImageWithDPI(0, 300);
+                BufferedImage empty = new PDFRenderer(Loader.loadPDF(new RandomAccessReadBuffer(getClass().getResourceAsStream("/test_empty.pdf")))).renderImageWithDPI(0, 300);
+                BufferedImage processed = new PDFRenderer(Loader.loadPDF(outputBytes)).renderImageWithDPI(0, 300);
 
-                assertPixelDifference(empty, processed, 56L);
+                assertPixelDifference(empty, processed, 74L);
             }
             document.close();
         }
@@ -89,14 +79,11 @@ public class CompareTest {
     @Test
     public void checkCorrectEmptyReplacementAppendTwoPages() throws Exception {
         PDFTextLocations locations = new PDFTextLocations();
-        locations.add(new PDFTextSearchLocation("###FIELD1###", "."));
+        locations.add(dotInEmbeddedFont("###FIELD1###"));
 
         PDFTextReplacer locator;
 
-        PDFParser parser = new PDFParser(new RandomAccessBuffer(getClass().getResourceAsStream("/test2.pdf")));
-        parser.parse();
-        try (COSDocument cosDoc = parser.getDocument()) {
-            PDDocument document = new PDDocument(cosDoc);
+        try (PDDocument document = Loader.loadPDF(new RandomAccessReadBuffer(getClass().getResourceAsStream("/test2.pdf")))) {
 
             locator = new PDFTextReplacer(document, locations);
 
@@ -104,10 +91,7 @@ public class CompareTest {
             document.close();
         }
 
-        PDFParser appendableDocumentParser = new PDFParser(new RandomAccessBuffer(getClass().getResourceAsStream("/test2_empty.pdf")));
-        appendableDocumentParser.parse();
-        try (COSDocument appendableDocumentCosDoc = appendableDocumentParser.getDocument()) {
-            PDDocument appendableDocument = new PDDocument(appendableDocumentCosDoc);
+        try (PDDocument appendableDocument = Loader.loadPDF(new RandomAccessReadBuffer(getClass().getResourceAsStream("/test2_empty.pdf")))) {
 
             locator.addChangedText(appendableDocument);
 
@@ -118,8 +102,8 @@ public class CompareTest {
             appendableDocument.close();
 
             // compare
-            PDDocument emptyDoc = PDDocument.load(getClass().getResourceAsStream("/test2_empty.pdf"));
-            PDDocument processedDoc = PDDocument.load(outputBytes);
+            PDDocument emptyDoc = Loader.loadPDF(new RandomAccessReadBuffer(getClass().getResourceAsStream("/test2_empty.pdf")));
+            PDDocument processedDoc = Loader.loadPDF(outputBytes);
 
             {
                 int page = 0;
@@ -131,7 +115,7 @@ public class CompareTest {
                 int page = 1;
                 BufferedImage empty = new PDFRenderer(emptyDoc).renderImageWithDPI(page, 300);
                 BufferedImage processed = new PDFRenderer(processedDoc).renderImageWithDPI(page, 300);
-                assertPixelDifference(empty, processed, 56L);
+                assertPixelDifference(empty, processed, 74L);
             }
         }
 
@@ -142,11 +126,7 @@ public class CompareTest {
         PDFTextLocations locations = new PDFTextLocations();
         locations.add(new PDFTextSearchLocation(MatchMode.REGEX, "###.*", ""));
 
-        PDFParser parser = new PDFParser(new RandomAccessBuffer(getClass().getResourceAsStream("/test.pdf")));
-        parser.parse();
-
-        try (COSDocument cosDoc = parser.getDocument()) {
-            PDDocument document = new PDDocument(cosDoc);
+        try (PDDocument document = Loader.loadPDF(new RandomAccessReadBuffer(getClass().getResourceAsStream("/test.pdf")))) {
 
             PDFTextReplacer locator = new PDFTextReplacer(document, locations);
 
@@ -159,8 +139,8 @@ public class CompareTest {
             document.close();
 
             // compare
-            BufferedImage empty = new PDFRenderer(PDDocument.load(getClass().getResourceAsStream("/test_empty.pdf"))).renderImageWithDPI(0, 300);
-            BufferedImage processed = new PDFRenderer(PDDocument.load(outputBytes)).renderImageWithDPI(0, 300);
+            BufferedImage empty = new PDFRenderer(Loader.loadPDF(new RandomAccessReadBuffer(getClass().getResourceAsStream("/test_empty.pdf")))).renderImageWithDPI(0, 300);
+            BufferedImage processed = new PDFRenderer(Loader.loadPDF(outputBytes)).renderImageWithDPI(0, 300);
 
             assertNoPixelDifference(empty, processed);
         }
@@ -171,11 +151,7 @@ public class CompareTest {
         PDFTextLocations locations = new PDFTextLocations();
         locations.add(new PDFTextSearchLocation(MatchMode.REGEX, "###.*", s -> ""));
 
-        PDFParser parser = new PDFParser(new RandomAccessBuffer(getClass().getResourceAsStream("/test.pdf")));
-        parser.parse();
-
-        try (COSDocument cosDoc = parser.getDocument()) {
-            PDDocument document = new PDDocument(cosDoc);
+        try (PDDocument document = Loader.loadPDF(new RandomAccessReadBuffer(getClass().getResourceAsStream("/test.pdf")))) {
 
             PDFTextReplacer locator = new PDFTextReplacer(document, locations);
 
@@ -188,8 +164,8 @@ public class CompareTest {
             document.close();
 
             // compare
-            BufferedImage empty = new PDFRenderer(PDDocument.load(getClass().getResourceAsStream("/test_empty.pdf"))).renderImageWithDPI(0, 300);
-            BufferedImage processed = new PDFRenderer(PDDocument.load(outputBytes)).renderImageWithDPI(0, 300);
+            BufferedImage empty = new PDFRenderer(Loader.loadPDF(new RandomAccessReadBuffer(getClass().getResourceAsStream("/test_empty.pdf")))).renderImageWithDPI(0, 300);
+            BufferedImage processed = new PDFRenderer(Loader.loadPDF(outputBytes)).renderImageWithDPI(0, 300);
 
             assertNoPixelDifference(empty, processed);
         }
@@ -200,11 +176,7 @@ public class CompareTest {
         PDFTextLocations locations = new PDFTextLocations();
         locations.add(new PDFTextSearchLocation(MatchMode.REGEX, "###.*", s -> null));
 
-        PDFParser parser = new PDFParser(new RandomAccessBuffer(getClass().getResourceAsStream("/test.pdf")));
-        parser.parse();
-
-        try (COSDocument cosDoc = parser.getDocument()) {
-            PDDocument document = new PDDocument(cosDoc);
+        try (PDDocument document = Loader.loadPDF(new RandomAccessReadBuffer(getClass().getResourceAsStream("/test.pdf")))) {
 
             PDFTextReplacer locator = new PDFTextReplacer(document, locations);
 
@@ -217,11 +189,18 @@ public class CompareTest {
             document.close();
 
             // compare
-            BufferedImage empty = new PDFRenderer(PDDocument.load(getClass().getResourceAsStream("/test_empty.pdf"))).renderImageWithDPI(0, 300);
-            BufferedImage processed = new PDFRenderer(PDDocument.load(outputBytes)).renderImageWithDPI(0, 300);
+            BufferedImage empty = new PDFRenderer(Loader.loadPDF(new RandomAccessReadBuffer(getClass().getResourceAsStream("/test_empty.pdf")))).renderImageWithDPI(0, 300);
+            BufferedImage processed = new PDFRenderer(Loader.loadPDF(outputBytes)).renderImageWithDPI(0, 300);
 
             assertNoPixelDifference(empty, processed);
         }
+    }
+
+    /** Uses an embedded font so the rendered result does not depend on the fonts installed on the machine. */
+    private static PDFTextSearchLocation dotInEmbeddedFont(String searchText) {
+        PDFTextSearchLocation location = new PDFTextSearchLocation(searchText, ".");
+        location.setFont(EMBEDDED_FONT);
+        return location;
     }
 
     private void assertNoPixelDifference(BufferedImage empty, BufferedImage processed) {
